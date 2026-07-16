@@ -21,8 +21,8 @@ Supported rule groups:
 
 ## Requirement
 
-- Spring Boot 2.3+
-- Java 8+
+- Spring Boot 3+
+- Java 17+
 
 ## Rule Format
 
@@ -452,4 +452,3 @@ public class CustomConfig implements InitializingBean {
 - Use fixed string first when possible
 - Use `regex:` only for ranges or pattern matching
 - Keep `defend-path` focused on truly sensitive endpoints
-
