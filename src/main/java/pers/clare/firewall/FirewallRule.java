@@ -4,15 +4,14 @@ package pers.clare.firewall;
 import java.util.Collection;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentMap;
 import java.util.regex.Pattern;
 
 public class FirewallRule {
-    private final static Pattern replace = Pattern.compile("^regex:");
+    private static final String REGEX_PREFIX = "regex:";
 
-    private final ConcurrentMap<String, String> fixedRules = new ConcurrentHashMap<>();
+    private final Set<String> fixedRules = ConcurrentHashMap.newKeySet();
 
-    private final ConcurrentMap<String, String> regexRules = new ConcurrentHashMap<>();
+    private final Set<String> regexRules = ConcurrentHashMap.newKeySet();
 
     private Pattern regexRule = null;
 
@@ -28,7 +27,7 @@ public class FirewallRule {
     }
 
     public void add(Collection<String> collection) {
-        if (collection == null || collection.size() == 0) return;
+        if (collection == null || collection.isEmpty()) return;
         for (String data : collection) {
             add(data);
         }
@@ -42,33 +41,34 @@ public class FirewallRule {
     }
 
     public void add(String data) {
-        if (data == null || data.length() == 0) return;
-        String rule = replace.matcher(data).replaceFirst("");
-        if (data.equals(rule)) {
-            fixedRules.put(rule, rule);
-        } else {
-            regexRules.put(rule, rule);
+        if (data == null || data.isEmpty()) return;
+        if (data.startsWith(REGEX_PREFIX)) {
+            String rule = data.substring(REGEX_PREFIX.length());
+            regexRules.add(rule);
             regexRule = null;
+        } else {
+            fixedRules.add(data);
         }
     }
 
     public boolean isEmpty() {
-        return fixedRules.size() == 0 && regexRules.size() == 0;
+        return fixedRules.isEmpty() && regexRules.isEmpty();
     }
 
     public boolean match(String data) {
+        if (data == null) return false;
         if (isEmpty()) return false;
-        if (fixedRules.containsKey(data)) return true;
-        if (regexRules.size() == 0) return false;
-        if (regexRule == null && (regexRule = toPattern(regexRules.keySet())) == null) return false;
+        if (fixedRules.contains(data)) return true;
+        if (regexRules.isEmpty()) return false;
+        if (regexRule == null && (regexRule = toPattern(regexRules)) == null) return false;
         return regexRule.matcher(data).find();
     }
 
     private Pattern toPattern(Set<String> regexRules) {
-        if (regexRules == null || regexRules.size() == 0) return null;
+        if (regexRules == null || regexRules.isEmpty()) return null;
         StringBuilder sb = new StringBuilder();
-        for (String regexRule : regexRules) {
-            sb.append('(').append(regexRule).append(')').append('|');
+        for (String value : regexRules) {
+            sb.append('(').append(value).append(')').append('|');
         }
         sb.delete(sb.length() - 1, sb.length());
         return Pattern.compile(sb.toString());

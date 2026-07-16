@@ -17,14 +17,11 @@ public class FirewallService {
 
     private FirewallRule allowCrossDomain = new FirewallRule();
 
-    public FirewallService() {
-    }
-
     public void addRules(FirewallProperties properties) {
         if (properties == null) return;
         defendPath.add(properties.getDefendPath());
         defendAllowIp.add(properties.getDefendAllowIp());
-        defendAllowRemoteIp.add(properties.getDefendAllowIp());
+        defendAllowRemoteIp.add(properties.getDefendAllowRemoteIp());
 
         allowIp.add(properties.getAllowIp());
         allowRemoteIp.add(properties.getAllowRemoteIp());
@@ -90,7 +87,7 @@ public class FirewallService {
             , String clientIp
             , String remoteIp
     ) {
-        // 連線IP 跟 客戶端IP是否相同
+        // Whether the remote IP is the same as the client IP
         if (Objects.equals(clientIp, remoteIp)) {
             return parse(path, url, origin, clientIp);
         } else {
@@ -113,17 +110,17 @@ public class FirewallService {
             , String origin
             , String ip
     ) {
-        //檢查是否為拒絕IP
+        // Check whether the IP is blocked
         if (isBlockIp(ip)) {
-            return FirewallType.ACCESS_DENIED;
+            return FirewallType.DENIED;
         }
-        //檢查是否為允許IP
+        // Check whether the IP is allowed
         if (!isAllowIp(ip)) {
-            return FirewallType.ACCESS_DENIED;
+            return FirewallType.DENIED;
         }
 
         if (isDefendPath(path) && !isDefendAllowIp(ip)) {
-            return FirewallType.ACCESS_DEFEND_DENIED;
+            return FirewallType.DEFEND_PATH_DENIED;
         }
 
         return parsePathAndCross(url, origin, path);
@@ -140,39 +137,39 @@ public class FirewallService {
             , String clientIp
             , String remoteIp
     ) {
-        //檢查是否為拒絕IP
+        // Check whether the IP is blocked
         if (isBlockIp(clientIp, remoteIp)) {
-            return FirewallType.ACCESS_DENIED;
+            return FirewallType.DENIED;
         }
-        //檢查是否為允許IP
+        // Check whether the IP is allowed
         if (!isAllowIp(clientIp, remoteIp)) {
-            return FirewallType.ACCESS_DENIED;
+            return FirewallType.DENIED;
         }
-        // 檢查是否可訪問保護的路徑
+        // Check whether the protected path can be accessed
         if (isDefendPath(path) && !isDefendAllowIp(clientIp, remoteIp)) {
-            return FirewallType.ACCESS_DEFEND_DENIED;
+            return FirewallType.DEFEND_PATH_DENIED;
         }
         return parsePathAndCross(url, origin, path);
     }
 
     private int parsePathAndCross(String url, String origin, String path) {
-        //跨域請求
+        // Cross-origin request
         String domain = toDomain(origin);
         if (isCross(domain, url)) {
             if (!isAllowCrossDomain(domain)) {
-                return FirewallType.CROSS_ACCESS_DENIED;
+                return FirewallType.CROSS_ORIGIN_DENIED;
             }
             if (isIgnorePath(path)) {
-                return FirewallType.IGNORE_PATH_CROSS_ACCESS;
+                return FirewallType.IGNORED_PATH_CROSS_ORIGIN_ALLOWED;
             }
-            return FirewallType.CROSS_ACCESS;
-            //非跨域請求
+            return FirewallType.CROSS_ORIGIN_ALLOWED;
+            // Same-origin request
         } else {
-            //是否為忽略的請求
+            // Whether the path should be ignored
             if (isIgnorePath(path)) {
-                return FirewallType.IGNORE_PATH_ACCESS;
+                return FirewallType.IGNORED_PATH_ALLOWED;
             }
-            return FirewallType.ACCESS;
+            return FirewallType.ALLOWED;
         }
     }
 
@@ -187,7 +184,7 @@ public class FirewallService {
     }
 
     /**
-     * IP是否可訪問受保護的路徑
+     * Whether the IP can access the protected path.
      */
     public boolean isDefendAllowIp(String clientIp, String remoteIp) {
         if (defendAllowRemoteIp.isEmpty()) return isDefendAllowIp(clientIp);
@@ -195,7 +192,7 @@ public class FirewallService {
     }
 
     /**
-     * 檢查是否跨域請求.
+     * Check whether the request is cross-origin.
      */
     public boolean isCross(String domain, String url) {
         if (domain == null || url == null) return false;
@@ -203,13 +200,13 @@ public class FirewallService {
     }
 
     public boolean isAllowIp(String ip) {
-        // 沒設定為全通過
+        // If not configured, allow all
         if (allowIp.isEmpty()) return true;
         return allowIp.match(ip);
     }
 
     public boolean isAllowIp(String clientIp, String remoteIp) {
-        // 沒設定為全通過
+        // If not configured, allow all
         if (allowRemoteIp.isEmpty()) return isAllowIp(clientIp);
         return allowRemoteIp.match(remoteIp) && isAllowIp(clientIp);
     }
@@ -235,19 +232,23 @@ public class FirewallService {
     }
 
     private String toDomain(String origin) {
-        if (origin == null || origin.length() == 0) return origin;
-        char[] cs = origin.toCharArray();
-        int count = 0;
+        if (origin == null || origin.isEmpty()) return origin;
+        int length = origin.length();
         int start = 0;
-        for (; start < cs.length; start++) {
-            if (cs[start] != '/') continue;
-            if (++count == 2) break;
+        for (int i = 0; i < length - 2; i++) {
+            if (origin.charAt(i) == ':' && origin.charAt(i + 1) == '/' && origin.charAt(i + 2) == '/') {
+                start = i + 3;
+                break;
+            }
         }
-        int end = ++start;
-        for (; end < cs.length; end++) {
-            if (cs[end] == '/') break;
+        if (start >= length) return "";
+
+        int end = start;
+        for (; end < length; end++) {
+            char c = origin.charAt(end);
+            if (c == '/' || c == '?' || c == '#') break;
         }
-        return new String(cs, start, end - start);
+        return origin.substring(start, end);
     }
 
     public FirewallRule getDefendPath() {

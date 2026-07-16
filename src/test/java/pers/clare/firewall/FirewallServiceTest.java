@@ -79,32 +79,32 @@ class FirewallServiceTest {
 
             @Test
             void allowed_fixed_ip_access() {
-                test(FirewallType.ACCESS, inOutIpRule.getIn().getIps().getFixed());
+                test(FirewallType.ALLOWED, inOutIpRule.getIn().getIps().getFixed());
             }
 
             @Test
             void allowed_regex_ip_access() {
-                test(FirewallType.ACCESS, inOutIpRule.getIn().getIps().getRegex());
+                test(FirewallType.ALLOWED, inOutIpRule.getIn().getIps().getRegex());
             }
 
             @Test
             void allowed_fixed_ip_and_fixed_remote_ip_access() {
-                test(FirewallType.ACCESS, inOutIpRule.getIn().getIps().getFixed(), inOutIpRule.getIn().getRemoteIps().getFixed());
+                test(FirewallType.ALLOWED, inOutIpRule.getIn().getIps().getFixed(), inOutIpRule.getIn().getRemoteIps().getFixed());
             }
 
             @Test
             void allowed_regex_ip_and_fixed_remote_ip_access() {
-                test(FirewallType.ACCESS, inOutIpRule.getIn().getIps().getRegex(), inOutIpRule.getIn().getRemoteIps().getFixed());
+                test(FirewallType.ALLOWED, inOutIpRule.getIn().getIps().getRegex(), inOutIpRule.getIn().getRemoteIps().getFixed());
             }
 
             @Test
             void allowed_fixed_ip_regex_remote_ip_access() {
-                test(FirewallType.ACCESS, inOutIpRule.getIn().getIps().getFixed(), inOutIpRule.getIn().getRemoteIps().getRegex());
+                test(FirewallType.ALLOWED, inOutIpRule.getIn().getIps().getFixed(), inOutIpRule.getIn().getRemoteIps().getRegex());
             }
 
             @Test
             void allowed_regex_ip_regex_remote_ip_access() {
-                test(FirewallType.ACCESS, inOutIpRule.getIn().getIps().getRegex(), inOutIpRule.getIn().getRemoteIps().getRegex());
+                test(FirewallType.ALLOWED, inOutIpRule.getIn().getIps().getRegex(), inOutIpRule.getIn().getRemoteIps().getRegex());
             }
         }
 
@@ -115,32 +115,32 @@ class FirewallServiceTest {
 
             @Test
             void fixed_ip_access() {
-                test(FirewallType.ACCESS_DENIED, inOutIpRule.getOut().getIps().getFixed());
+                test(FirewallType.DENIED, inOutIpRule.getOut().getIps().getFixed());
             }
 
             @Test
             void regex_ip_access() {
-                test(FirewallType.ACCESS_DENIED, inOutIpRule.getOut().getIps().getRegex());
+                test(FirewallType.DENIED, inOutIpRule.getOut().getIps().getRegex());
             }
 
             @Test
             void fixed_ip_and_fixed_remote_ip_access() {
-                test(FirewallType.ACCESS_DENIED, inOutIpRule.getOut().getIps().getFixed(), inOutIpRule.getOut().getRemoteIps().getFixed());
+                test(FirewallType.DENIED, inOutIpRule.getOut().getIps().getFixed(), inOutIpRule.getOut().getRemoteIps().getFixed());
             }
 
             @Test
             void regex_ip_and_fixed_remote_ip_access() {
-                test(FirewallType.ACCESS_DENIED, inOutIpRule.getOut().getIps().getRegex(), inOutIpRule.getOut().getRemoteIps().getFixed());
+                test(FirewallType.DENIED, inOutIpRule.getOut().getIps().getRegex(), inOutIpRule.getOut().getRemoteIps().getFixed());
             }
 
             @Test
             void fixed_ip_and_regex_remote_ip_access() {
-                test(FirewallType.ACCESS_DENIED, inOutIpRule.getOut().getIps().getFixed(), inOutIpRule.getOut().getRemoteIps().getRegex());
+                test(FirewallType.DENIED, inOutIpRule.getOut().getIps().getFixed(), inOutIpRule.getOut().getRemoteIps().getRegex());
             }
 
             @Test
             void regex_ip_and_regex_remote_ip_access() {
-                test(FirewallType.ACCESS_DENIED, inOutIpRule.getOut().getIps().getRegex(), inOutIpRule.getOut().getRemoteIps().getRegex());
+                test(FirewallType.DENIED, inOutIpRule.getOut().getIps().getRegex(), inOutIpRule.getOut().getRemoteIps().getRegex());
             }
 
         }
@@ -213,32 +213,32 @@ class FirewallServiceTest {
 
             @Test
             void allowed_fixed_ip_access() {
-                test(FirewallType.ACCESS, inOutIpRule.getOut().getIps().getFixed());
+                test(FirewallType.ALLOWED, inOutIpRule.getOut().getIps().getFixed());
             }
 
             @Test
             void allowed_regex_ip_access() {
-                test(FirewallType.ACCESS, inOutIpRule.getOut().getIps().getRegex());
+                test(FirewallType.ALLOWED, inOutIpRule.getOut().getIps().getRegex());
             }
 
             @Test
             void allowed_fixed_ip_and_fixed_remote_ip_access() {
-                test(FirewallType.ACCESS, inOutIpRule.getOut().getIps().getFixed(), inOutIpRule.getOut().getRemoteIps().getFixed());
+                test(FirewallType.ALLOWED, inOutIpRule.getOut().getIps().getFixed(), inOutIpRule.getOut().getRemoteIps().getFixed());
             }
 
             @Test
             void allowed_regex_ip_and_fixed_remote_ip_access() {
-                test(FirewallType.ACCESS, inOutIpRule.getOut().getIps().getRegex(), inOutIpRule.getOut().getRemoteIps().getFixed());
+                test(FirewallType.ALLOWED, inOutIpRule.getOut().getIps().getRegex(), inOutIpRule.getOut().getRemoteIps().getFixed());
             }
 
             @Test
             void allowed_fixed_ip_regex_remote_ip_access() {
-                test(FirewallType.ACCESS, inOutIpRule.getOut().getIps().getFixed(), inOutIpRule.getOut().getRemoteIps().getRegex());
+                test(FirewallType.ALLOWED, inOutIpRule.getOut().getIps().getFixed(), inOutIpRule.getOut().getRemoteIps().getRegex());
             }
 
             @Test
             void allowed_regex_ip_regex_remote_ip_access() {
-                test(FirewallType.ACCESS, inOutIpRule.getOut().getIps().getRegex(), inOutIpRule.getOut().getRemoteIps().getRegex());
+                test(FirewallType.ALLOWED, inOutIpRule.getOut().getIps().getRegex(), inOutIpRule.getOut().getRemoteIps().getRegex());
             }
         }
 
@@ -249,32 +249,32 @@ class FirewallServiceTest {
 
             @Test
             void fixed_ip_access() {
-                test(FirewallType.ACCESS_DENIED, inOutIpRule.getIn().getIps().getFixed());
+                test(FirewallType.DENIED, inOutIpRule.getIn().getIps().getFixed());
             }
 
             @Test
             void regex_ip_access() {
-                test(FirewallType.ACCESS_DENIED, inOutIpRule.getIn().getIps().getRegex());
+                test(FirewallType.DENIED, inOutIpRule.getIn().getIps().getRegex());
             }
 
             @Test
             void fixed_ip_and_fixed_remote_ip_access() {
-                test(FirewallType.ACCESS_DENIED, inOutIpRule.getIn().getIps().getFixed(), inOutIpRule.getIn().getRemoteIps().getFixed());
+                test(FirewallType.DENIED, inOutIpRule.getIn().getIps().getFixed(), inOutIpRule.getIn().getRemoteIps().getFixed());
             }
 
             @Test
             void regex_ip_and_fixed_remote_ip_access() {
-                test(FirewallType.ACCESS_DENIED, inOutIpRule.getIn().getIps().getRegex(), inOutIpRule.getIn().getRemoteIps().getFixed());
+                test(FirewallType.DENIED, inOutIpRule.getIn().getIps().getRegex(), inOutIpRule.getIn().getRemoteIps().getFixed());
             }
 
             @Test
             void fixed_ip_and_regex_remote_ip_access() {
-                test(FirewallType.ACCESS_DENIED, inOutIpRule.getIn().getIps().getFixed(), inOutIpRule.getIn().getRemoteIps().getRegex());
+                test(FirewallType.DENIED, inOutIpRule.getIn().getIps().getFixed(), inOutIpRule.getIn().getRemoteIps().getRegex());
             }
 
             @Test
             void regex_ip_and_regex_remote_ip_access() {
-                test(FirewallType.ACCESS_DENIED, inOutIpRule.getIn().getIps().getRegex(), inOutIpRule.getIn().getRemoteIps().getRegex());
+                test(FirewallType.DENIED, inOutIpRule.getIn().getIps().getRegex(), inOutIpRule.getIn().getRemoteIps().getRegex());
             }
 
         }
@@ -304,7 +304,7 @@ class FirewallServiceTest {
             void test(String[] paths, String[] ips) {
                 for (String path : paths)
                     for (String ip : ips)
-                        assertEquals(FirewallType.ACCESS, firewallService.parse(path, "", "", ip)
+                        assertEquals(FirewallType.ALLOWED, firewallService.parse(path, "", "", ip)
                                 , () -> String.format("path:%s, ip:%s", path, ip)
                         );
             }
@@ -313,7 +313,7 @@ class FirewallServiceTest {
                 for (String path : paths)
                     for (String ip : ips)
                         for (String remoteIp : remoteIps)
-                            assertEquals(FirewallType.ACCESS, firewallService.parse(path, "", "", ip, remoteIp)
+                            assertEquals(FirewallType.ALLOWED, firewallService.parse(path, "", "", ip, remoteIp)
                                     , () -> String.format("path:%s, ip:%s, remoteIp:%s", path, ip, remoteIp)
                             );
             }
@@ -367,10 +367,10 @@ class FirewallServiceTest {
 
             void test(String[] paths, String[] ips) {
                 for (String path : paths) {
-                    if (StringUtils.hasLength(path)) continue;
+                    if (!StringUtils.hasLength(path)) continue;
                     for (String ip : ips) {
                         if (!StringUtils.hasLength(ip)) continue;
-                        assertEquals(FirewallType.ACCESS_DEFEND_DENIED, firewallService.parse(path, "", "", ip)
+                        assertEquals(FirewallType.DEFEND_PATH_DENIED, firewallService.parse(path, "", "", ip)
                                 , () -> String.format("path:%s, ip:%s", path, ip)
                         );
                     }
@@ -384,7 +384,7 @@ class FirewallServiceTest {
                         if (!StringUtils.hasLength(ip)) continue;
                         for (String remoteIp : remoteIps) {
                             if (!StringUtils.hasLength(remoteIp)) continue;
-                            assertEquals(FirewallType.ACCESS_DEFEND_DENIED, firewallService.parse(path, "", "", ip, remoteIp)
+                            assertEquals(FirewallType.DEFEND_PATH_DENIED, firewallService.parse(path, "", "", ip, remoteIp)
                                     , () -> String.format("path:%s, ip:%s, remoteIp:%s", path, ip, remoteIp)
                             );
                         }
@@ -462,26 +462,26 @@ class FirewallServiceTest {
         class ignore {
             @Test
             void access_fixed_ignore_path() {
-                test(FirewallType.IGNORE_PATH_ACCESS, inOutRule.getIn().getFixed());
+                test(FirewallType.IGNORED_PATH_ALLOWED, inOutRule.getIn().getFixed());
             }
 
             @Test
             void access_regex_ignore_path() {
-                test(FirewallType.IGNORE_PATH_ACCESS, inOutRule.getIn().getRegex());
+                test(FirewallType.IGNORED_PATH_ALLOWED, inOutRule.getIn().getRegex());
             }
 
             @Test
             void add_rule() {
                 String path = "/" + System.currentTimeMillis();
-                test(FirewallType.ACCESS, path);
+                test(FirewallType.ALLOWED, path);
                 firewallService.getIgnorePath().add(path);
-                test(FirewallType.IGNORE_PATH_ACCESS, path);
+                test(FirewallType.IGNORED_PATH_ALLOWED, path);
 
                 String oldPath = path;
                 path += "/" + System.currentTimeMillis();
-                test(FirewallType.ACCESS, path);
+                test(FirewallType.ALLOWED, path);
                 firewallService.getIgnorePath().add("regex:^" + oldPath + "/\\d+");
-                test(FirewallType.IGNORE_PATH_ACCESS, path);
+                test(FirewallType.IGNORED_PATH_ALLOWED, path);
             }
         }
 
@@ -492,12 +492,12 @@ class FirewallServiceTest {
         class not_ignore {
             @Test
             void access_not_fixed_ignore_path() {
-                test(FirewallType.ACCESS, inOutRule.getOut().getFixed());
+                test(FirewallType.ALLOWED, inOutRule.getOut().getFixed());
             }
 
             @Test
             void access_not_regex_ignore_path() {
-                test(FirewallType.ACCESS, inOutRule.getOut().getRegex());
+                test(FirewallType.ALLOWED, inOutRule.getOut().getRegex());
             }
         }
     }
@@ -531,26 +531,26 @@ class FirewallServiceTest {
         class allowed {
             @Test
             void fixed_cross_domain() {
-                test(FirewallType.CROSS_ACCESS, inOutRule.getIn().getFixed());
+                test(FirewallType.CROSS_ORIGIN_ALLOWED, inOutRule.getIn().getFixed());
             }
 
             @Test
             void regex_cross_domain() {
-                test(FirewallType.CROSS_ACCESS, inOutRule.getIn().getRegex());
+                test(FirewallType.CROSS_ORIGIN_ALLOWED, inOutRule.getIn().getRegex());
             }
 
             @Test
             void add_rule() {
                 String domain = String.valueOf(System.currentTimeMillis());
                 String origin = "http://" + domain;
-                test(FirewallType.CROSS_ACCESS_DENIED, origin);
+                test(FirewallType.CROSS_ORIGIN_DENIED, origin);
                 firewallService.getAllowCrossDomain().add(domain);
-                test(FirewallType.CROSS_ACCESS, origin);
+                test(FirewallType.CROSS_ORIGIN_ALLOWED, origin);
 
                 origin += "." + System.currentTimeMillis();
-                test(FirewallType.CROSS_ACCESS_DENIED, origin);
+                test(FirewallType.CROSS_ORIGIN_DENIED, origin);
                 firewallService.getAllowCrossDomain().add("regex:^" + domain + "\\.\\d+");
-                test(FirewallType.CROSS_ACCESS, origin);
+                test(FirewallType.CROSS_ORIGIN_ALLOWED, origin);
             }
         }
 
@@ -559,13 +559,14 @@ class FirewallServiceTest {
         class denied {
             @Test
             void fixed_cross_domain() {
-                test(FirewallType.CROSS_ACCESS_DENIED, inOutRule.getOut().getFixed());
+                test(FirewallType.CROSS_ORIGIN_DENIED, inOutRule.getOut().getFixed());
             }
 
             @Test
             void regex_cross_domain() {
-                test(FirewallType.CROSS_ACCESS_DENIED, inOutRule.getOut().getRegex());
+                test(FirewallType.CROSS_ORIGIN_DENIED, inOutRule.getOut().getRegex());
             }
         }
     }
 }
+
