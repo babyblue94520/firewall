@@ -1,0 +1,29 @@
+name: Release
+
+# Publish to Maven Central first, then push a tag that matches the POM version.
+on:
+  push:
+    tags: ['*-RELEASE']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cat > notes.md <<EOF
+          \`\`\`xml
+          <dependency>
+            <groupId>io.github.babyblue94520</groupId>
+            <artifactId>firewall</artifactId>
+            <version>${GITHUB_REF_NAME}</version>
+          </dependency>
+          \`\`\`
+          EOF
+          gh release create "$GITHUB_REF_NAME" --verify-tag --notes-file notes.md --generate-notes
