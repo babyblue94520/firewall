@@ -95,11 +95,14 @@ class RuleNamesTest {
     }
 
     @Test
-    void missing_rules_allow_requests_and_blank_sets_fail_at_startup() {
+    void missing_rules_and_blank_sets_allow_requests() {
+        var request = new FirewallRequest("GET", "/", "", null, "192.0.2.1", null);
         var service = new FirewallAutoConfiguration().firewallService(bind(Map.of()));
-        assertEquals(ALLOWED, TestOutcome.of(service.parse(new FirewallRequest("GET", "/", "", null, "192.0.2.1", null))));
+        assertEquals(ALLOWED, TestOutcome.of(service.parse(request)));
+        // Spring Boot before 4.2 fails to bind these blank values at startup.
         for (String key : new String[]{"firewall.rules", "firewall.rules.local"}) {
-            assertThrows(BeanCreationException.class, () -> bind(Map.of(key, "")), key);
+            service = new FirewallAutoConfiguration().firewallService(bind(Map.of(key, "")));
+            assertEquals(ALLOWED, TestOutcome.of(service.parse(request)), key);
         }
     }
 

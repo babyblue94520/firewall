@@ -38,6 +38,7 @@ mvn test
 ## 讀取結果
 
 - JMH 1.37 分開量測吞吐量與取樣延遲。每一組每模式一個獨立 JVM、單執行緒、G1、512 MiB 固定堆積。預熱 3 × 500 ms，量測 4 × 750 ms。各組僅一個 fork，適合觀察數量級和規模趨勢。
+- 上表與已公布的數據使用 Spring Security 6.5.10。為修正已知弱點，[POM](pom.xml) 已改用 Spring Security 7.2.1、Spring Boot 4.2.1 和 Jackson 2.21.9，尚未以新版本重測效能，重跑結果不可直接與舊數據比較。
 - `lookup.json` 為全組結果。為增加慢速組別的樣本，`extended.json` 將 Guardian、Spring、jCasbin 的 100,000 條兩種模式延長到 6 × 2 秒，`casbin10k.json` 另將 jCasbin 1 萬條延長到 6 × 2 秒。首次 Guardian 10,000 條吞吐量量測期間同機另有驗證工作，因此以 `repeat.json` 的獨立重跑取代該格。彙整依固定順序取代，沒有依分數挑選。
 - `results.csv` 的每秒查詢數為吞吐量換算。P99 取樣單位為微秒，`samples` 為取樣直方圖總次數。JMH GC 分析器的 `gc.alloc.rate.norm` 取自吞吐量模式，包含查詢過程的短命物件，與常駐空間分開看。
 - `footprint.csv` 來自 JOL 0.17 的 `GraphLayout`，從每個查找物件計算可達物件大小，包含保留的清單、索引與共用物件。排除探測字串陣列及不再被引用的建表暫存資料。此值是估算，不能解讀為程序實體記憶體或建表峰值。

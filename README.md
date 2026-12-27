@@ -195,10 +195,13 @@ The gap comes mainly from having an index or not. It does not rank the framework
 
 | Firewall version | Minimum Java | Spring Boot (optional) | Spring Framework | Spring Boot build version |
 |---|---|---|---|---|
+| 4.0.0-RELEASE | 17 | 3.x, 4.x | 6.x, 7.x | 4.2.1 |
 | 3.0.0-RELEASE | 17 | 3.x, 4.x | 6.x, 7.x | 3.5.16 |
 
-Only 3.0.0 and later are maintained. The test suite was run on Java 17 with Spring Boot 3.0.0, 3.5.16, 4.0.10 and 4.2.0.
-The only difference was on 4.2.0, where blank rule sets are accepted. See "Named rule sets".
+4.0.0 is built with Spring Boot 4. Its API and configuration are unchanged from 3.0.0.
+
+Only 3.0.0 and later are maintained. The test suite was run on Java 17 with Spring Boot 3.0.0, 3.5.16, 4.0.11 and 4.2.1.
+The only difference was on 4.2.1, where blank rule sets are accepted. See "Named rule sets".
 
 - **Without Spring**: Create a `FirewallService` and pass a name and a `FirewallProperties` instance to
   `add("local", properties)`. The core API needs only Java 17 and has no runtime dependencies.
@@ -219,11 +222,11 @@ The only difference was on 4.2.0, where blank rule sets are accepted. See "Named
 <dependency>
     <groupId>io.github.babyblue94520</groupId>
     <artifactId>firewall</artifactId>
-    <version>3.0.0-RELEASE</version>
+    <version>4.0.0-RELEASE</version>
 </dependency>
 ```
 
-Version 3.0.0-RELEASE is available from Maven Central.
+Version 4.0.0-RELEASE is available from Maven Central.
 
 ## Quick Start
 
@@ -307,27 +310,25 @@ public class DemoFilter implements Filter {
 > through your proxy. Spring Boot turns this on by itself on cloud platforms such as Kubernetes, so an application can
 > behave differently after deployment.
 
-Save the direct peer address before any header is processed, and always read `remoteIp` from the saved value. It stays correct
-whichever `server.forward-headers-strategy` is in use. The following is for Spring Boot 3 with embedded Tomcat.
-On Spring Boot 4, import `org.springframework.boot.tomcat.servlet.TomcatServletWebServerFactory` instead.
+Save the direct peer address in a Tomcat valve, and always read `remoteIp` from the saved value. It stays correct
+whichever `server.forward-headers-strategy` is in use. The following is for Spring Boot 4 with embedded Tomcat.
+On Spring Boot 3, import `org.springframework.boot.web.embedded.tomcat.TomcatServletWebServerFactory` instead.
 
-Record the address in a valve that runs first. Register the class as a bean:
+Use `getPeerAddr()`, not `getRemoteAddr()`. Spring Boot 4.2 processes forwarded headers before your valve runs, so
+`getRemoteAddr()` is already the client IP there. Register the class as a bean:
 
 ```java
 import jakarta.servlet.ServletException;
 import org.apache.catalina.connector.Request;
 import org.apache.catalina.connector.Response;
 import org.apache.catalina.valves.ValveBase;
-import org.springframework.boot.web.embedded.tomcat.TomcatServletWebServerFactory;
+import org.springframework.boot.tomcat.servlet.TomcatServletWebServerFactory;
 import org.springframework.boot.web.server.WebServerFactoryCustomizer;
-import org.springframework.core.Ordered;
-import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 
 @Component
-@Order(Ordered.HIGHEST_PRECEDENCE)
 public class PeerAddressCustomizer implements WebServerFactoryCustomizer<TomcatServletWebServerFactory> {
     @Override
     public void customize(TomcatServletWebServerFactory factory) {
@@ -341,7 +342,7 @@ public class PeerAddressCustomizer implements WebServerFactoryCustomizer<TomcatS
 
         @Override
         public void invoke(Request request, Response response) throws IOException, ServletException {
-            request.setAttribute("peerAddress", request.getRemoteAddr());
+            request.setAttribute("peerAddress", request.getPeerAddr());
             getNext().invoke(request, response);
         }
     }
@@ -817,7 +818,7 @@ Lists of the same kind are combined, path groups are appended, and the order of 
 sets does not matter. A set can only add rules, so an extra allowlist entry widens access.
 If two configuration files define the same list under the same name, Spring Boot uses
 only the list from the file with higher precedence. Use different names to combine them.
-A set without rules restricts nothing. Spring Boot 4.2.0 accepts a blank value such as `cloud:`, while 3.0.0, 3.5.16 and 4.0.10
+A set without rules restricts nothing. Spring Boot 4.2.1 accepts a blank value such as `cloud:`, while 3.0.0, 3.5.16 and 4.0.11
 fail to bind it at startup. Omit the set on those versions.
 
 Example:
@@ -1133,7 +1134,7 @@ Update dashboards and alerts together with the application.
 - Standalone Java example (`examples/FirewallExample.java`): checks named updates, rollback on invalid input and path groups in memory. Run it with JDK 17+ and the built JAR:
 
 ```shell
-java -cp target/firewall-3.0.0-RELEASE.jar examples/FirewallExample.java
+java -cp target/firewall-4.0.0-RELEASE.jar examples/FirewallExample.java
 ```
 
 - Micrometer metrics example (`examples/FirewallMetrics.java`)

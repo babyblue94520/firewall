@@ -5,7 +5,7 @@
 建置 JAR 後，在專案根目錄用 JDK 17 以上執行[範例](FirewallExample.java)。範例在記憶體建立請求，無須啟動伺服器。
 
 ```shell
-java -cp target/firewall-3.0.0-SNAPSHOT.jar examples/FirewallExample.java
+java -cp target/firewall-4.0.0-RELEASE.jar examples/FirewallExample.java
 ```
 
 範例依序驗證路徑群組的方法和 IP 限制、全域封鎖優先於忽略路徑、同名替換、拒絕無效 CIDR 及移除規則。全部符合預期時會輸出 `All checks passed.`。另見[直接呼叫的效能比較](../benchmark/direct.zh-TW.md)。

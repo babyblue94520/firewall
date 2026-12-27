@@ -195,9 +195,12 @@ firewallService.remove("emergency");
 
 | Firewall 版本 | 最低 Java | Spring Boot（選用） | Spring Framework | 建置用 Spring Boot |
 |---|---|---|---|---|
+| 4.0.0-RELEASE | 17 | 3.x、4.x | 6.x、7.x | 4.2.1 |
 | 3.0.0-RELEASE | 17 | 3.x、4.x | 6.x、7.x | 3.5.16 |
 
-目前只維護 3.0.0 以上的版本。測試已在 Java 17 搭配 Spring Boot 3.0.0、3.5.16、4.0.10 和 4.2.0 執行，唯一的差異是 4.2.0 接受空白規則組，見「具名規則組」。
+4.0.0 改用 Spring Boot 4 建置，API 和設定方式與 3.0.0 相同。
+
+目前只維護 3.0.0 以上的版本。測試已在 Java 17 搭配 Spring Boot 3.0.0、3.5.16、4.0.11 和 4.2.1 執行，唯一的差異是 4.2.1 接受空白規則組，見「具名規則組」。
 
 - **不使用 Spring**：建立 `FirewallService`，再用 `add("local", properties)` 傳入名稱和 `FirewallProperties`。核心 API 只需要 Java 17，沒有執行期依賴。
 - **使用 Spring Boot**：要使用 `@EnableFirewall` 並從 `application.yml` 載入規則，請在應用程式加入 Spring Boot starter。本函式庫不會帶入 Spring Boot，版本由你的應用程式決定。
@@ -215,11 +218,11 @@ firewallService.remove("emergency");
 <dependency>
     <groupId>io.github.babyblue94520</groupId>
     <artifactId>firewall</artifactId>
-    <version>3.0.0-RELEASE</version>
+    <version>4.0.0-RELEASE</version>
 </dependency>
 ```
 
-3.0.0-RELEASE 已發布至 Maven Central。
+4.0.0-RELEASE 已發布至 Maven Central。
 
 ## 快速開始
 
@@ -296,25 +299,22 @@ public class DemoFilter implements Filter {
 
 > **`getRemoteAddr()` 不一定是直接連線端。** 啟用轉發標頭處理後，它回傳的是用戶端 IP，不再是代理的位址，`allowed-remote-ips` 和 `protected-path-remote-ips` 等規則會連經過代理的正常請求也一起拒絕。在 Kubernetes 等雲端平台上，Spring Boot 會自動啟用這項處理，因此應用程式部署後的行為可能和本機不同。
 
-請在處理任何標頭之前，先保存直接連線端的位址，`remoteIp` 一律讀取保存的值。不論 `server.forward-headers-strategy` 怎麼設定，這個值都不會被改掉。以下適用於 Spring Boot 3 內嵌 Tomcat，Spring Boot 4 請改為匯入 `org.springframework.boot.tomcat.servlet.TomcatServletWebServerFactory`。
+請用 Tomcat valve 保存直接連線端的位址，`remoteIp` 一律讀取保存的值。不論 `server.forward-headers-strategy` 怎麼設定，這個值都不會被改掉。以下適用於 Spring Boot 4 內嵌 Tomcat，Spring Boot 3 請改為匯入 `org.springframework.boot.web.embedded.tomcat.TomcatServletWebServerFactory`。
 
-用最先執行的 valve 記下位址，並將這個類別註冊為 bean：
+請使用 `getPeerAddr()`，不要用 `getRemoteAddr()`。Spring Boot 4.2 會在你的 valve 執行前先處理轉發標頭，此時 `getRemoteAddr()` 已經是用戶端 IP。將這個類別註冊為 bean：
 
 ```java
 import jakarta.servlet.ServletException;
 import org.apache.catalina.connector.Request;
 import org.apache.catalina.connector.Response;
 import org.apache.catalina.valves.ValveBase;
-import org.springframework.boot.web.embedded.tomcat.TomcatServletWebServerFactory;
+import org.springframework.boot.tomcat.servlet.TomcatServletWebServerFactory;
 import org.springframework.boot.web.server.WebServerFactoryCustomizer;
-import org.springframework.core.Ordered;
-import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 
 @Component
-@Order(Ordered.HIGHEST_PRECEDENCE)
 public class PeerAddressCustomizer implements WebServerFactoryCustomizer<TomcatServletWebServerFactory> {
     @Override
     public void customize(TomcatServletWebServerFactory factory) {
@@ -328,7 +328,7 @@ public class PeerAddressCustomizer implements WebServerFactoryCustomizer<TomcatS
 
         @Override
         public void invoke(Request request, Response response) throws IOException, ServletException {
-            request.setAttribute("peerAddress", request.getRemoteAddr());
+            request.setAttribute("peerAddress", request.getPeerAddr());
             getNext().invoke(request, response);
         }
     }
@@ -744,7 +744,7 @@ firewall:
 
 同類清單會合併，路徑群組會附加，規則組的順序不影響結果。規則組只能增加規則，因此白名單多一筆就會放寬存取範圍。
 如果兩個設定檔在同一名稱下設定同一份清單，Spring Boot 只採用優先順序較高的檔案。要合併兩者，請使用不同名稱。
-沒有規則的規則組不會限制任何請求。Spring Boot 4.2.0 接受 `cloud:` 這類空白值，3.0.0、3.5.16 和 4.0.10 則無法綁定而啟動失敗，使用這些版本時請省略該規則組。
+沒有規則的規則組不會限制任何請求。Spring Boot 4.2.1 接受 `cloud:` 這類空白值，3.0.0、3.5.16 和 4.0.11 則無法綁定而啟動失敗，使用這些版本時請省略該規則組。
 
 範例：
 
@@ -1027,7 +1027,7 @@ FirewallResult result = service.parse(request);
 - 獨立 Java 範例（`examples/FirewallExample.java`）：只在記憶體中執行，會檢查具名規則更新、輸入無效時的還原和路徑群組。使用 JDK 17 以上和建置好的 JAR 執行：
 
 ```shell
-java -cp target/firewall-3.0.0-RELEASE.jar examples/FirewallExample.java
+java -cp target/firewall-4.0.0-RELEASE.jar examples/FirewallExample.java
 ```
 
 - Micrometer 監控範例（`examples/FirewallMetrics.java`）
