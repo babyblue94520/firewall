@@ -191,8 +191,23 @@ firewallService.remove("emergency");
 
 ## 環境需求
 
-- **純 Java 17 以上**：建立 `FirewallService`，再用 `add("local", properties)` 傳入名稱和 `FirewallProperties`。核心 API 沒有執行期依賴。
-- **Spring Boot 3 以上**：要使用 `@EnableFirewall` 並從 `application.yml` 載入規則，請在應用程式加入 Spring Boot starter。Spring Boot 版本由你的應用程式決定。
+### Java 與 Spring 相容性
+
+| Firewall 版本 | 最低 Java | Spring Boot（選用） | Spring Framework | 建置用 Spring Boot |
+|---|---|---|---|---|
+| 3.0.0-RELEASE | 17 | 3.x、4.x | 6.x、7.x | 3.5.16 |
+
+目前只維護 3.0.0 以上的版本。測試已在 Java 17 搭配 Spring Boot 3.0.0、3.5.16、4.0.10 和 4.2.0 執行，唯一的差異是 4.2.0 接受空白規則組，見「具名規則組」。
+
+- **不使用 Spring**：建立 `FirewallService`，再用 `add("local", properties)` 傳入名稱和 `FirewallProperties`。核心 API 只需要 Java 17，沒有執行期依賴。
+- **使用 Spring Boot**：要使用 `@EnableFirewall` 並從 `application.yml` 載入規則，請在應用程式加入 Spring Boot starter。本函式庫不會帶入 Spring Boot，版本由你的應用程式決定。
+
+### 使用限制
+
+- **Java 8 和 11 無法載入。** 本函式庫以 Java 17 為目標編譯。
+- **filter 由你提供。** 本函式庫不依賴 Servlet API，只接收 HTTP 方法、路徑、IP 等字串。filter 範例使用 `jakarta.servlet`，其他 Web 框架請在自己的攔截器中傳入相同的值。
+- **規則只存在單一實例的記憶體。** 執行中的變更在重新啟動後會消失，也不會同步到其他實例。
+- **反向代理範例適用於內嵌 Tomcat。** 其他伺服器需要自行保存直接連線端的位址。
 
 ## 安裝
 
@@ -281,7 +296,7 @@ public class DemoFilter implements Filter {
 
 > **`getRemoteAddr()` 不一定是直接連線端。** 啟用轉發標頭處理後，它回傳的是用戶端 IP，不再是代理的位址，`allowed-remote-ips` 和 `protected-path-remote-ips` 等規則會連經過代理的正常請求也一起拒絕。在 Kubernetes 等雲端平台上，Spring Boot 會自動啟用這項處理，因此應用程式部署後的行為可能和本機不同。
 
-請在處理任何標頭之前，先保存直接連線端的位址，`remoteIp` 一律讀取保存的值。不論 `server.forward-headers-strategy` 怎麼設定，這個值都不會被改掉。以下適用於 Spring Boot 3 內嵌 Tomcat。
+請在處理任何標頭之前，先保存直接連線端的位址，`remoteIp` 一律讀取保存的值。不論 `server.forward-headers-strategy` 怎麼設定，這個值都不會被改掉。以下適用於 Spring Boot 3 內嵌 Tomcat，Spring Boot 4 請改為匯入 `org.springframework.boot.tomcat.servlet.TomcatServletWebServerFactory`。
 
 用最先執行的 valve 記下位址，並將這個類別註冊為 bean：
 
@@ -729,7 +744,7 @@ firewall:
 
 同類清單會合併，路徑群組會附加，規則組的順序不影響結果。規則組只能增加規則，因此白名單多一筆就會放寬存取範圍。
 如果兩個設定檔在同一名稱下設定同一份清單，Spring Boot 只採用優先順序較高的檔案。要合併兩者，請使用不同名稱。
-沒有規則的規則組請整段省略。只寫 `cloud:` 而沒有內容會使啟動失敗。
+沒有規則的規則組不會限制任何請求。Spring Boot 4.2.0 接受 `cloud:` 這類空白值，3.0.0、3.5.16 和 4.0.10 則無法綁定而啟動失敗，使用這些版本時請省略該規則組。
 
 範例：
 

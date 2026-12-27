@@ -191,11 +191,27 @@ The gap comes mainly from having an index or not. It does not rank the framework
 
 ## Requirements
 
-- **Plain Java 17+** — Create a `FirewallService` and pass a `FirewallProperties`
-  instance with a name to `add("local", properties)`. The core API has no runtime dependencies.
-- **Spring Boot 3+** — To use `@EnableFirewall` and load rules from
-  `application.yml`, include a Spring Boot starter in your application.
-  Firewall leaves the Spring Boot version to your application.
+### Java and Spring compatibility
+
+| Firewall version | Minimum Java | Spring Boot (optional) | Spring Framework | Spring Boot build version |
+|---|---|---|---|---|
+| 3.0.0-RELEASE | 17 | 3.x, 4.x | 6.x, 7.x | 3.5.16 |
+
+Only 3.0.0 and later are maintained. The test suite was run on Java 17 with Spring Boot 3.0.0, 3.5.16, 4.0.10 and 4.2.0.
+The only difference was on 4.2.0, where blank rule sets are accepted. See "Named rule sets".
+
+- **Without Spring**: Create a `FirewallService` and pass a name and a `FirewallProperties` instance to
+  `add("local", properties)`. The core API needs only Java 17 and has no runtime dependencies.
+- **With Spring Boot**: `@EnableFirewall` and rules in `application.yml` need a Spring Boot starter in your application.
+  Firewall does not bring in Spring Boot, so your application chooses the version.
+
+### Limits
+
+- **Java 8 and 11 cannot load the library.** It is compiled for Java 17.
+- **You supply the filter.** The library does not depend on the Servlet API and only takes strings such as the method, path and IP.
+  The filter example uses `jakarta.servlet`. In other web frameworks, pass the same values from your own interceptor.
+- **Rules live in the memory of one instance.** Changes made at runtime are lost on restart and are not sent to other instances.
+- **The reverse proxy example is for embedded Tomcat.** Other servers need their own way to save the direct peer address.
 
 ## Installation
 
@@ -293,6 +309,7 @@ public class DemoFilter implements Filter {
 
 Save the direct peer address before any header is processed, and always read `remoteIp` from the saved value. It stays correct
 whichever `server.forward-headers-strategy` is in use. The following is for Spring Boot 3 with embedded Tomcat.
+On Spring Boot 4, import `org.springframework.boot.tomcat.servlet.TomcatServletWebServerFactory` instead.
 
 Record the address in a valve that runs first. Register the class as a bean:
 
@@ -800,7 +817,8 @@ Lists of the same kind are combined, path groups are appended, and the order of 
 sets does not matter. A set can only add rules, so an extra allowlist entry widens access.
 If two configuration files define the same list under the same name, Spring Boot uses
 only the list from the file with higher precedence. Use different names to combine them.
-Omit a set that has no rules. A blank value such as `cloud:` fails at startup.
+A set without rules restricts nothing. Spring Boot 4.2.0 accepts a blank value such as `cloud:`, while 3.0.0, 3.5.16 and 4.0.10
+fail to bind it at startup. Omit the set on those versions.
 
 Example:
 

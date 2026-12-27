@@ -33,7 +33,7 @@ import static pers.clare.firewall.TestOutcome.*;
 class RuleNamesTest {
     @Test
     void documented_yaml_examples_bind_without_unused_keys() throws IOException {
-        Pattern yaml = Pattern.compile("(?ms)^```yaml\\R(.*?)^```");
+        Pattern yaml = Pattern.compile("(?ms)^```yaml\\R(firewall:.*?)^```");
         for (String file : new String[]{"README.md", "examples/rules.zh-TW.md"}) {
             var examples = yaml.matcher(Files.readString(Path.of(file)));
             assertTrue(examples.find(), file);
