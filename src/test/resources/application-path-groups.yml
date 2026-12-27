@@ -1,0 +1,16 @@
+firewall:
+  rules:
+    local:
+      allowed-remote-ips: [10.0.0.0/8]
+      path-groups:
+        - paths: [/reports, '/reports/*']
+          methods: [GET, HEAD]
+          allowed-client-ips: [192.168.1.0/24]
+        - paths: [/reports]
+          methods: [POST]
+          allowed-client-ips: [192.168.2.0/24]
+          allowed-remote-ips: [10.1.0.0/16]
+    cloud:
+      path-groups:
+        - paths: [/admin]
+          allowed-client-ips: ['2001:db8::/32']
