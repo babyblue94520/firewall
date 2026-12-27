@@ -207,7 +207,7 @@ The gap comes mainly from having an index or not. It does not rank the framework
 </dependency>
 ```
 
-Version 3.0.0 is still in development. Until it is released, run `mvn install` in this project and use `3.0.0-SNAPSHOT`.
+Version 3.0.0-RELEASE is available from Maven Central.
 
 ## Quick Start
 
@@ -271,7 +271,7 @@ public class DemoFilter implements Filter {
         String url = request.getRequestURL().toString();
         String origin = request.getHeader("Origin");
         String clientIp = WebUtil.getClientIp(request);
-        String remoteIp = request.getRemoteAddr();
+        String remoteIp = request.getRemoteAddr(); // behind a proxy, use peerAddress from step 4
 
         var firewallRequest = new FirewallRequest(request.getMethod(), path, url, origin, clientIp, remoteIp);
         if (!firewallService.parse(firewallRequest).allowed()) {
@@ -283,6 +283,80 @@ public class DemoFilter implements Filter {
     }
 }
 ```
+
+### 4. Behind a reverse proxy
+
+> **`getRemoteAddr()` is not always the direct peer.** With forwarded header handling enabled, it returns the client IP instead
+> of the proxy's address. Rules such as `allowed-remote-ips` and `protected-path-remote-ips` then deny requests that came
+> through your proxy. Spring Boot turns this on by itself on cloud platforms such as Kubernetes, so an application can
+> behave differently after deployment.
+
+Save the direct peer address before any header is processed, and always read `remoteIp` from the saved value. It stays correct
+whichever `server.forward-headers-strategy` is in use. The following is for Spring Boot 3 with embedded Tomcat.
+
+Record the address in a valve that runs first. Register the class as a bean:
+
+```java
+import jakarta.servlet.ServletException;
+import org.apache.catalina.connector.Request;
+import org.apache.catalina.connector.Response;
+import org.apache.catalina.valves.ValveBase;
+import org.springframework.boot.web.embedded.tomcat.TomcatServletWebServerFactory;
+import org.springframework.boot.web.server.WebServerFactoryCustomizer;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
+import org.springframework.stereotype.Component;
+
+import java.io.IOException;
+
+@Component
+@Order(Ordered.HIGHEST_PRECEDENCE)
+public class PeerAddressCustomizer implements WebServerFactoryCustomizer<TomcatServletWebServerFactory> {
+    @Override
+    public void customize(TomcatServletWebServerFactory factory) {
+        factory.addEngineValves(new PeerAddressValve());
+    }
+
+    static class PeerAddressValve extends ValveBase {
+        PeerAddressValve() {
+            super(true);
+        }
+
+        @Override
+        public void invoke(Request request, Response response) throws IOException, ServletException {
+            request.setAttribute("peerAddress", request.getRemoteAddr());
+            getNext().invoke(request, response);
+        }
+    }
+}
+```
+
+Let Tomcat resolve the client IP, and list only your own proxies:
+
+```yaml
+server:
+  forward-headers-strategy: native
+  tomcat:
+    remoteip:
+      internal-proxies: 10\.0\.0\.10  # regular expression, trusted proxies only
+```
+
+In the filter, use both values:
+
+```java
+String clientIp = request.getRemoteAddr();                          // resolved by Tomcat
+String remoteIp = (String) request.getAttribute("peerAddress");     // direct peer
+```
+
+- Set `internal-proxies` explicitly. The default trusts every private address, so any internal machine could supply its own `X-Forwarded-For`.
+- Avoid `forward-headers-strategy: framework` for IP rules. It takes the first address in the header without checking who sent it,
+  so a caller can choose its own client IP unless the proxy overwrites the header.
+- With `forward-headers-strategy: none`, `peerAddress` still works, but `getRemoteAddr()` is the proxy. Resolve `clientIp` yourself.
+- If the bean is missing, `peerAddress` is `null` and any configured remote IP allowlist denies the request.
+- `peerAddress` is the last network hop. NAT, a Kubernetes Service or a layer 4 load balancer can replace the proxy's address before
+  the connection arrives. Log the value in production before you write the allowlist.
+- The bean only applies to embedded Tomcat. On an external Tomcat, configure the valve in `server.xml` before `RemoteIpValve`.
+  On other servers, save the address before forwarded headers are applied.
 
 ## Rule Format
 
@@ -1041,7 +1115,7 @@ Update dashboards and alerts together with the application.
 - Standalone Java example (`examples/FirewallExample.java`): checks named updates, rollback on invalid input and path groups in memory. Run it with JDK 17+ and the built JAR:
 
 ```shell
-java -cp target/firewall-3.0.0-SNAPSHOT.jar examples/FirewallExample.java
+java -cp target/firewall-3.0.0-RELEASE.jar examples/FirewallExample.java
 ```
 
 - Micrometer metrics example (`examples/FirewallMetrics.java`)

@@ -204,7 +204,7 @@ firewallService.remove("emergency");
 </dependency>
 ```
 
-3.0.0 仍在開發中。發布前請在本專案執行 `mvn install`，並改用 `3.0.0-SNAPSHOT`。
+3.0.0-RELEASE 已發布至 Maven Central。
 
 ## 快速開始
 
@@ -264,7 +264,7 @@ public class DemoFilter implements Filter {
         String url = request.getRequestURL().toString();
         String origin = request.getHeader("Origin");
         String clientIp = WebUtil.getClientIp(request);
-        String remoteIp = request.getRemoteAddr();
+        String remoteIp = request.getRemoteAddr(); // 前面有代理時，改用步驟 4 的 peerAddress
 
         var firewallRequest = new FirewallRequest(request.getMethod(), path, url, origin, clientIp, remoteIp);
         if (!firewallService.parse(firewallRequest).allowed()) {
@@ -276,6 +276,73 @@ public class DemoFilter implements Filter {
     }
 }
 ```
+
+### 4. 服務前面有反向代理時
+
+> **`getRemoteAddr()` 不一定是直接連線端。** 啟用轉發標頭處理後，它回傳的是用戶端 IP，不再是代理的位址，`allowed-remote-ips` 和 `protected-path-remote-ips` 等規則會連經過代理的正常請求也一起拒絕。在 Kubernetes 等雲端平台上，Spring Boot 會自動啟用這項處理，因此應用程式部署後的行為可能和本機不同。
+
+請在處理任何標頭之前，先保存直接連線端的位址，`remoteIp` 一律讀取保存的值。不論 `server.forward-headers-strategy` 怎麼設定，這個值都不會被改掉。以下適用於 Spring Boot 3 內嵌 Tomcat。
+
+用最先執行的 valve 記下位址，並將這個類別註冊為 bean：
+
+```java
+import jakarta.servlet.ServletException;
+import org.apache.catalina.connector.Request;
+import org.apache.catalina.connector.Response;
+import org.apache.catalina.valves.ValveBase;
+import org.springframework.boot.web.embedded.tomcat.TomcatServletWebServerFactory;
+import org.springframework.boot.web.server.WebServerFactoryCustomizer;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
+import org.springframework.stereotype.Component;
+
+import java.io.IOException;
+
+@Component
+@Order(Ordered.HIGHEST_PRECEDENCE)
+public class PeerAddressCustomizer implements WebServerFactoryCustomizer<TomcatServletWebServerFactory> {
+    @Override
+    public void customize(TomcatServletWebServerFactory factory) {
+        factory.addEngineValves(new PeerAddressValve());
+    }
+
+    static class PeerAddressValve extends ValveBase {
+        PeerAddressValve() {
+            super(true);
+        }
+
+        @Override
+        public void invoke(Request request, Response response) throws IOException, ServletException {
+            request.setAttribute("peerAddress", request.getRemoteAddr());
+            getNext().invoke(request, response);
+        }
+    }
+}
+```
+
+用戶端 IP 交給 Tomcat 解析，並且只列出自己的代理：
+
+```yaml
+server:
+  forward-headers-strategy: native
+  tomcat:
+    remoteip:
+      internal-proxies: 10\.0\.0\.10  # 正規表示式，只列受信任的代理
+```
+
+在 filter 中分別取用兩個值：
+
+```java
+String clientIp = request.getRemoteAddr();                          // 由 Tomcat 解析
+String remoteIp = (String) request.getAttribute("peerAddress");     // 直接連線端
+```
+
+- 請明確設定 `internal-proxies`。預設會信任所有私有位址，任何內網機器都能自行填寫 `X-Forwarded-For`。
+- 使用 IP 規則時，避免採用 `forward-headers-strategy: framework`。它會直接採用標頭中的第一個位址，不檢查是誰送來的。除非代理會覆寫這個標頭，否則呼叫者可以自行指定用戶端 IP。
+- 設定 `forward-headers-strategy: none` 時，`peerAddress` 照樣可用，但 `getRemoteAddr()` 會是代理的位址，請自行解析 `clientIp`。
+- 如果漏了註冊 bean，`peerAddress` 會是 `null`，有設定直接連線 IP 白名單的規則會拒絕請求。
+- `peerAddress` 是最後一段連線的位址。NAT、Kubernetes Service 或四層負載平衡器可能在連線抵達前就換掉代理的位址。設定白名單前，請先在正式環境記錄實際看到的值。
+- 這個 bean 只適用於內嵌 Tomcat。使用外部 Tomcat 時，請在 `server.xml` 設定 valve，並放在 `RemoteIpValve` 之前。使用其他伺服器時，請在套用轉發標頭之前保存位址。
 
 ## 規則格式
 
@@ -945,7 +1012,7 @@ FirewallResult result = service.parse(request);
 - 獨立 Java 範例（`examples/FirewallExample.java`）：只在記憶體中執行，會檢查具名規則更新、輸入無效時的還原和路徑群組。使用 JDK 17 以上和建置好的 JAR 執行：
 
 ```shell
-java -cp target/firewall-3.0.0-SNAPSHOT.jar examples/FirewallExample.java
+java -cp target/firewall-3.0.0-RELEASE.jar examples/FirewallExample.java
 ```
 
 - Micrometer 監控範例（`examples/FirewallMetrics.java`）
